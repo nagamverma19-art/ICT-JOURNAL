@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); background: transparent; color: var(--color-text-primary); font-size: 14px; }
+
+.app { padding: 1rem 0; }
+.tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.tab { padding: 8px 18px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: none; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
+.tab.active { color: var(--color-text-primary); border-bottom: 2px solid var(--color-text-primary); }
+.tab:hover:not(.active) { color: var(--color-text-primary); }
+
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+.section-title { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1rem; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.25rem; }
+.stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.85rem 1rem; }
+.stat-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px; font-weight: 500; }
+.stat-value { font-size: 22px; font-weight: 500; font-family: var(--font-mono); }
+.stat-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 3px; }
+
+.win { color: var(--color-text-success); }
+.loss { color: var(--color-text-danger); }
+.neutral { color: var(--color-text-secondary); }
+
+.form-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-group.two { grid-column: span 2; }
+label { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
+select, input[type="text"], input[type="date"], textarea { width: 100%; padding: 8px 10px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); color: var(--color-text-primary); font-size: 13px; font-family: var(--font-sans); }
+textarea { resize: vertical; min-height: 64px; }
+select:focus, input:focus, textarea:focus { outline: none; border-color: var(--color-border-primary); }
+
+.btn { padding: 8px 18px; border-radius: var(--border-radius-md); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 0.5px solid var(--color-border-secondary); }
+.btn-primary { background: var(--color-text-primary); color: var(--color-background-primary); border-color: var(--color-text-primary); }
+.btn-primary:hover { opacity: 0.85; }
+.btn-ghost { background: transparent; color: var(--color-text-secondary); }
+.btn-ghost:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+.btn-danger { background: transparent; color: var(--color-text-danger); border-color: var(--color-border-danger); font-size: 11px; padding: 4px 10px; }
+.btn-danger:hover { background: var(--color-background-danger); }
+
+.form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1rem; }
+
+.trades-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.trades-table th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); white-space: nowrap; }
+.trades-table td { padding: 8px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: middle; }
+.trades-table tr:last-child td { border-bottom: none; }
+.trades-table tr:hover td { background: var(--color-background-secondary); }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+.badge-bullish { background: #EAF3DE; color: #3B6D11; }
+.badge-bearish { background: #FCEBEB; color: #A32D2D; }
+.badge-none { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.badge-long { background: #EAF3DE; color: #3B6D11; }
+.badge-short { background: #FCEBEB; color: #A32D2D; }
+.badge-yes { background: #EAF3DE; color: #3B6D11; }
+.badge-no { background: #FCEBEB; color: #A32D2D; }
+.badge-win { background: #EAF3DE; color: #3B6D11; }
+.badge-loss { background: #FCEBEB; color: #A32D2D; }
+.badge-be { background: #FAEEDA; color: #854F0B; }
+.badge-na { background: var(--color-background-secondary); color: var(--color-text-tertiary); }
+
+.chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+.bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+.bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 2px; transition: height 0.3s; }
+.bar-label { font-size: 10px; color: var(--color-text-secondary); text-align: center; }
+.bar-val { font-size: 10px; font-weight: 500; color: var(--color-text-secondary); }
+
+.mini-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 1.25rem; }
+.mini-stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+.mini-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.mini-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; font-size: 12px; }
+.mini-row span:first-child { color: var(--color-text-secondary); }
+.mini-row span:last-child { font-weight: 500; font-family: var(--font-mono); }
+
+.empty { text-align: center; padding: 3rem 0; color: var(--color-text-tertiary); font-size: 13px; }
+
+.filters { display: flex; gap: 8px; margin-bottom: 1rem; }
+.filters select { width: auto; font-size: 12px; padding: 5px 8px; }
+
+@media (prefers-color-scheme: dark) {
+  .badge-bullish { background: #27500A; color: #C0DD97; }
+  .badge-bearish { background: #501313; color: #F7C1C1; }
+  .badge-long { background: #27500A; color: #C0DD97; }
+  .badge-short { background: #501313; color: #F7C1C1; }
+  .badge-yes { background: #27500A; color: #C0DD97; }
+  .badge-no { background: #501313; color: #F7C1C1; }
+  .badge-win { background: #27500A; color: #C0DD97; }
+  .badge-loss { background: #501313; color: #F7C1C1; }
+  .badge-be { background: #633806; color: #FAC775; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="root"></div>
+
+<script>
+const STORAGE_KEY = 'ict_journal_trades';
+
+const SETUPS = ['FVG', 'MSS', 'Order Block', 'BPR', 'SIBI/BISI', 'Breaker', 'Other'];
+const RESULTS_11 = ['Win', 'Loss', 'BE'];
+const RESULTS_12 = ['Win', 'Loss', 'BE', 'N/A'];
+
+let state = {
+  tab: 'log',
+  trades: [],
+  form: getBlankForm(),
+  filterSession: 'All',
+  filterBias: 'All',
+  loaded: false
+};
+
+function getBlankForm() {
+  return { date: today(), session: 'London', bias: 'Bullish', direction: 'Long', setup: 'FVG', fvg: 'Yes', r11: 'Win', r12: 'Win', notes: '' };
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function loadTrades() {
+  try {
+    const r = await window.storage.get(STORAGE_KEY);
+    if (r && r.value) state.trades = JSON.parse(r.value);
+  } catch(e) { state.trades = []; }
+  state.loaded = true;
+  render();
+}
+
+async function saveTrades() {
+  try { await window.storage.set(STORAGE_KEY, JSON.stringify(state.trades)); } catch(e) {}
+}
+
+function biasAligned(bias, direction) {
+  if (bias === 'None') return 'N/A';
+  if (bias === 'Bullish' && direction === 'Long') return 'Yes';
+  if (bias === 'Bearish' && direction === 'Short') return 'Yes';
+  return 'No';
+}
+
+function addTrade() {
+  const f = state.form;
+  const trade = { id: Date.now(), ...f, aligned: biasAligned(f.bias, f.direction) };
+  state.trades = [trade, ...state.trades];
+  state.form = getBlankForm();
+  saveTrades();
+  render();
+}
+
+function deleteTrade(id) {
+  state.trades = state.trades.filter(t => t.id !== id);
+  saveTrades();
+  render();
+}
+
+function calcStats(trades) {
+  if (!trades.length) return null;
+  const total = trades.length;
+  const wins11 = trades.filter(t => t.r11 === 'Win').length;
+  const wins12 = trades.filter(t => t.r12 === 'Win').length;
+  const aligned = trades.filter(t => t.aligned === 'Yes');
+  const notAligned = trades.filter(t => t.aligned === 'No');
+  const alignedWin = aligned.filter(t => t.r11 === 'Win').length;
+  const notAlignedWin = notAligned.filter(t => t.r11 === 'Win').length;
+  const london = trades.filter(t => t.session === 'London');
+  const nyc = trades.filter(t => t.session === 'NYC');
+  const londonWin = london.filter(t => t.r11 === 'Win').length;
+  const nycWin = nyc.filter(t => t.r11 === 'Win').length;
+  return { total, wins11, wins12, aligned, notAligned, alignedWin, notAlignedWin, london, nyc, londonWin, nycWin };
+}
+
+function pct(n, d) { return d === 0 ? '—' : Math.round((n/d)*100) + '%'; }
+
+function badge(text, type) {
+  const cls = type || text.toLowerCase().replace(/[^a-z]/g,'');
+  return `<span class="badge badge-${cls}">${text}</span>`;
+}
+
+function renderStats(trades) {
+  const s = calcStats(trades);
+  if (!s) return `<div class="empty">No trades logged yet. Add your first trade in the Log tab.</div>`;
+
+  const maxBar = Math.max(s.london.length, s.nyc.length, 1);
+  const londonH = Math.round((s.london.length / maxBar) * 70);
+  const nycH = Math.round((s.nyc.length / maxBar) * 70);
+
+  return `
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total trades</div>
+      <div class="stat-value">${s.total}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">1:1 win rate</div>
+      <div class="stat-value ${s.wins11/s.total >= 0.5 ? 'win' : 'loss'}">${pct(s.wins11, s.total)}</div>
+      <div class="stat-sub">${s.wins11} of ${s.total}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">1:2 win rate</div>
+      <div class="stat-value ${s.wins12/s.total >= 0.5 ? 'win' : 'loss'}">${pct(s.wins12, s.total)}</div>
+      <div class="stat-sub">${s.wins12} of ${s.total}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bias aligned</div>
+      <div class="stat-value">${pct(s.aligned.length, s.total)}</div>
+      <div class="stat-sub">${s.aligned.length} of ${s.total} trades</div>
+    </div>
+  </div>
+
+  <div class="mini-grid">
+    <div class="card">
+      <div class="section-title">Bias alignment vs win rate</div>
+      <div class="mini-row"><span>Aligned trades (1:1 WR)</span><span class="${s.alignedWin/Math.max(s.aligned.length,1) >= 0.5 ? 'win' : 'loss'}">${pct(s.alignedWin, s.aligned.length)}</span></div>
+      <div class="mini-row"><span>Counter-bias trades (1:1 WR)</span><span class="${s.notAlignedWin/Math.max(s.notAligned.length,1) >= 0.5 ? 'win' : 'loss'}">${pct(s.notAlignedWin, s.notAligned.length)}</span></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Session breakdown</div>
+      <div class="mini-row"><span>London win rate (1:1)</span><span class="${s.londonWin/Math.max(s.london.length,1) >= 0.5 ? 'win' : 'loss'}">${pct(s.londonWin, s.london.length)}</span></div>
+      <div class="mini-row"><span>NYC win rate (1:1)</span><span class="${s.nycWin/Math.max(s.nyc.length,1) >= 0.5 ? 'win' : 'loss'}">${pct(s.nycWin, s.nyc.length)}</span></div>
+      <div class="mini-row"><span>London trades</span><span>${s.london.length}</span></div>
+      <div class="mini-row"><span>NYC trades</span><span>${s.nyc.length}</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">1:1 vs 1:2 comparison</div>
+    <div class="mini-row"><span>Trades where 1:2 was also a win</span><span class="win">${s.trades ? pct(s.trades.filter(t=>t.r11==='Win'&&t.r12==='Win').length, s.wins11) : '—'}</span></div>
+    <div class="mini-row"><span>Win at 1:1 but missed at 1:2</span><span class="neutral">${trades.filter(t=>t.r11==='Win'&&t.r12==='Loss').length} trades</span></div>
+    <div class="mini-row"><span>Stopped at 1:1, would have hit 1:2</span><span class="neutral">${trades.filter(t=>t.r11==='Loss'&&t.r12==='Win').length} trades</span></div>
+  </div>
+  `;
+}
+
+function renderTable(trades) {
+  const filtered = trades.filter(t =>
+    (state.filterSession === 'All' || t.session === state.filterSession) &&
+    (state.filterBias === 'All' || t.bias === state.filterBias)
+  );
+
+  if (!filtered.length) return `<div class="empty">No trades match your filters.</div>`;
+
+  const rows = filtered.map(t => `
+    <tr>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--color-text-secondary)">${t.date}</td>
+      <td>${t.session}</td>
+      <td>${badge(t.bias, t.bias.toLowerCase())}</td>
+      <td>${badge(t.direction, t.direction.toLowerCase())}</td>
+      <td>${badge(t.aligned, t.aligned === 'Yes' ? 'yes' : t.aligned === 'No' ? 'no' : 'na')}</td>
+      <td style="font-size:11px">${t.setup}</td>
+      <td>${badge(t.fvg, t.fvg === 'Yes' ? 'yes' : 'no')}</td>
+      <td>${badge(t.r11, t.r11.toLowerCase())}</td>
+      <td>${badge(t.r12, t.r12 === 'N/A' ? 'na' : t.r12.toLowerCase())}</td>
+      <td style="color:var(--color-text-secondary);font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.notes}">${t.notes || '—'}</td>
+      <td><button class="btn btn-danger" onclick="deleteTrade(${t.id})">Remove</button></td>
+    </tr>
+  `).join('');
+
+  return `
+  <div class="filters">
+    <select onchange="state.filterSession=this.value;render()">
+      <option ${state.filterSession==='All'?'selected':''}>All</option>
+      <option ${state.filterSession==='London'?'selected':''}>London</option>
+      <option ${state.filterSession==='NYC'?'selected':''}>NYC</option>
+    </select>
+    <select onchange="state.filterBias=this.value;render()">
+      <option ${state.filterBias==='All'?'selected':''}>All</option>
+      <option ${state.filterBias==='Bullish'?'selected':''}>Bullish</option>
+      <option ${state.filterBias==='Bearish'?'selected':''}>Bearish</option>
+      <option ${state.filterBias==='None'?'selected':''}>None</option>
+    </select>
+    <span style="font-size:12px;color:var(--color-text-secondary);align-self:center">${filtered.length} trade${filtered.length!==1?'s':''}</span>
+  </div>
+  <div style="overflow-x:auto">
+  <table class="trades-table">
+    <thead><tr>
+      <th>Date</th><th>Session</th><th>Bias</th><th>Direction</th><th>Aligned</th><th>Setup</th><th>FVG first?</th><th>1:1</th><th>1:2</th><th>Notes</th><th></th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  </div>`;
+}
+
+function renderForm() {
+  const f = state.form;
+  return `
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" value="${f.date}" onchange="state.form.date=this.value;render()">
+    </div>
+    <div class="form-group">
+      <label>Session</label>
+      <select onchange="state.form.session=this.value;render()">
+        <option ${f.session==='London'?'selected':''}>London</option>
+        <option ${f.session==='NYC'?'selected':''}>NYC</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Daily bias</label>
+      <select onchange="state.form.bias=this.value;render()">
+        <option ${f.bias==='Bullish'?'selected':''}>Bullish</option>
+        <option ${f.bias==='Bearish'?'selected':''}>Bearish</option>
+        <option ${f.bias==='None'?'selected':''}>None</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Direction</label>
+      <select onchange="state.form.direction=this.value;render()">
+        <option ${f.direction==='Long'?'selected':''}>Long</option>
+        <option ${f.direction==='Short'?'selected':''}>Short</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Bias aligned?</label>
+      <input type="text" value="${biasAligned(f.bias, f.direction)}" readonly style="color:var(--color-text-secondary);cursor:default">
+    </div>
+    <div class="form-group">
+      <label>Setup / entry model</label>
+      <select onchange="state.form.setup=this.value;render()">
+        ${SETUPS.map(s => `<option ${f.setup===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Initial FVG identified?</label>
+      <select onchange="state.form.fvg=this.value;render()">
+        <option ${f.fvg==='Yes'?'selected':''}>Yes</option>
+        <option ${f.fvg==='No'?'selected':''}>No</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>1:1 result</label>
+      <select onchange="state.form.r11=this.value;render()">
+        ${RESULTS_11.map(r => `<option ${f.r11===r?'selected':''}>${r}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>1:2 result</label>
+      <select onchange="state.form.r12=this.value;render()">
+        ${RESULTS_12.map(r => `<option ${f.r12===r?'selected':''}>${r}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group full">
+      <label>Notes</label>
+      <textarea placeholder="What did you notice? What would you do differently?" onchange="state.form.notes=this.value">${f.notes}</textarea>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-ghost" onclick="state.form=getBlankForm();render()">Clear</button>
+    <button class="btn btn-primary" onclick="addTrade()">Log trade</button>
+  </div>`;
+}
+
+function render() {
+  if (!state.loaded) {
+    document.getElementById('root').innerHTML = `<div class="empty">Loading...</div>`;
+    return;
+  }
+  document.getElementById('root').innerHTML = `
+  <h2 class="sr-only">ICT Backtesting Journal — log and analyse your trades</h2>
+  <div class="tabs">
+    <button class="tab ${state.tab==='log'?'active':''}" onclick="state.tab='log';render()">Log trade</button>
+    <button class="tab ${state.tab==='stats'?'active':''}" onclick="state.tab='stats';render()">Stats</button>
+    <button class="tab ${state.tab==='history'?'active':''}" onclick="state.tab='history';render()">History (${state.trades.length})</button>
+  </div>
+  ${state.tab === 'log' ? `<div class="card">${renderForm()}</div>` : ''}
+  ${state.tab === 'stats' ? renderStats(state.trades) : ''}
+  ${state.tab === 'history' ? `<div class="card">${renderTable(state.trades)}</div>` : ''}
+  `;
+}
+
+render();
+loadTrades();
+</script>
+</body>
+</html>
